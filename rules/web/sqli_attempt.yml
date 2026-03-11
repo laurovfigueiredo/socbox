@@ -1,0 +1,31 @@
+id: web-sqli-attempt
+title: SQL Injection Attempt Detected
+description: >
+  HTTP request containing SQL injection patterns in URL or parameters.
+author: SOCBox Community
+version: "1.1"
+level: high
+category: web
+tags:
+  - attack.initial_access
+  - attack.t1190
+  - sqli
+  - web
+detection:
+  selection:
+    program:
+      - nginx
+      - apache2
+      - httpd
+    message:
+      contains:
+        - "UNION SELECT"
+        - "union select"
+        - "1=1--"
+        - "' OR '"
+        - "'; DROP TABLE"
+        - "1'; SELECT"
+        - "SLEEP(5)"
+        - "BENCHMARK("
+        - "INFORMATION_SCHEMA"
+  condition: selection

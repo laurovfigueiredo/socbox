@@ -1,0 +1,15 @@
+# Grafana datasource provisioning for SOCBox
+# Copy to: /etc/grafana/provisioning/datasources/socbox.yml
+
+apiVersion: 1
+
+datasources:
+  - name: SOCBox
+    type: simpod-json-datasource
+    access: proxy
+    url: http://localhost:8765/grafana
+    isDefault: false
+    editable: true
+    jsonData:
+      timeInterval: "30s"
+    version: 1

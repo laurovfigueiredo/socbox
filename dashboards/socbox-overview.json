@@ -1,0 +1,152 @@
+{
+  "__inputs": [],
+  "__requires": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "SOCBox",
+        "enable": true,
+        "expr": "",
+        "hide": false,
+        "iconColor": "red",
+        "name": "Critical Alerts",
+        "type": "annotation",
+        "target": {"target": "alerts.critical", "type": "annotation"}
+      }
+    ]
+  },
+  "description": "SOCBox - Security Operations Center Overview",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [
+    {"title": "SOCBox UI", "url": "http://localhost:8765", "targetBlank": true, "type": "link"}
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "🔴 Alertas Críticos Abertos",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "options": {"colorMode": "background", "graphMode": "none", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"fixedColor": "red", "mode": "fixed"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": 0}]}
+        }
+      },
+      "targets": [{"target": "alerts.critical", "refId": "A", "type": "timeseries"}],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "🟠 Alertas Abertos",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "options": {"colorMode": "background", "graphMode": "none"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"fixedColor": "orange", "mode": "fixed"}
+        }
+      },
+      "targets": [{"target": "alerts.open", "refId": "A", "type": "timeseries"}],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "📊 Logs últimas 24h",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "options": {"colorMode": "background", "graphMode": "area"},
+      "fieldConfig": {
+        "defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}}
+      },
+      "targets": [{"target": "logs.total", "refId": "A", "type": "timeseries"}],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "🛡️ Regras Ativas",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "options": {"colorMode": "background", "graphMode": "none"},
+      "fieldConfig": {
+        "defaults": {"color": {"fixedColor": "green", "mode": "fixed"}}
+      },
+      "targets": [{"target": "rules.enabled", "refId": "A", "type": "timeseries"}],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Alertas por Severidade ao longo do tempo",
+      "gridPos": {"h": 8, "w": 16, "x": 0, "y": 4},
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
+      "fieldConfig": {
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "alerts.critical"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "alerts.high"}, "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "alerts.medium"}, "properties": [{"id": "color", "value": {"fixedColor": "yellow", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "alerts.low"}, "properties": [{"id": "color", "value": {"fixedColor": "green", "mode": "fixed"}}]}
+        ]
+      },
+      "targets": [
+        {"target": "alerts.critical", "refId": "A", "type": "timeseries"},
+        {"target": "alerts.high", "refId": "B", "type": "timeseries"},
+        {"target": "alerts.medium", "refId": "C", "type": "timeseries"},
+        {"target": "alerts.low", "refId": "D", "type": "timeseries"}
+      ],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 6,
+      "type": "piechart",
+      "title": "Distribuição de Severidade",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 4},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "pieType": "donut"},
+      "targets": [
+        {"target": "alerts.critical", "refId": "A"},
+        {"target": "alerts.high", "refId": "B"},
+        {"target": "alerts.medium", "refId": "C"},
+        {"target": "alerts.low", "refId": "D"}
+      ],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Volume de Logs (por hora)",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+      "options": {"legend": {"displayMode": "list"}},
+      "targets": [
+        {"target": "logs.total", "refId": "A", "type": "timeseries"},
+        {"target": "logs.by_severity.critical", "refId": "B", "type": "timeseries"},
+        {"target": "logs.by_severity.high", "refId": "C", "type": "timeseries"}
+      ],
+      "datasource": "SOCBox"
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "🚨 Alertas Abertos",
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 20},
+      "options": {"sortBy": [{"displayName": "Severity"}]},
+      "targets": [{"target": "alerts.open", "refId": "A", "type": "table"}],
+      "datasource": "SOCBox",
+      "transformations": [{"id": "sortBy", "options": {"fields": [{"displayName": "Time", "desc": true}]}}]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["socbox", "security", "soc"],
+  "templating": {"list": []},
+  "time": {"from": "now-24h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "SOCBox - Security Operations Center",
+  "uid": "socbox-main",
+  "version": 1
+}

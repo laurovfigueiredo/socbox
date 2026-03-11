@@ -1,0 +1,33 @@
+id: linux-ssh-brute-force
+title: SSH Brute Force Attack Detected
+description: >
+  Multiple failed SSH authentication attempts from a single source,
+  indicative of a brute force or credential stuffing attack.
+author: SOCBox Community
+version: "1.1"
+level: high
+category: linux
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - ssh
+  - brute_force
+timeframe: 5m
+threshold: 5
+detection:
+  selection:
+    program:
+      - sshd
+      - ssh
+    message:
+      contains:
+        - "Failed password"
+        - "Invalid user"
+        - "authentication failure"
+        - "Failed keyboard-interactive"
+  condition: selection
+falsepositives:
+  - Legitimate users mistyping passwords repeatedly
+  - Automated provisioning tools
+references:
+  - https://attack.mitre.org/techniques/T1110/

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SOCBox — Security Operations Center</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1e2d45;
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --critical: #ef4444;
+      --high: #f97316;
+      --medium: #eab308;
+      --low: #22c55e;
+      --info: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 1.5rem 0; display: flex; flex-direction: column; }
+    .sidebar-logo { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .logo-text { font-size: 1.5rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+    .logo-sub { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+    .nav { padding: 1rem 0; flex: 1; }
+    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; cursor: pointer; transition: all 0.15s; color: var(--text-muted); font-size: 0.875rem; border-left: 3px solid transparent; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--surface2); color: var(--accent); border-left-color: var(--accent); }
+    .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+    .sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Main */
+    .main { overflow: auto; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .topbar-title { font-size: 1.25rem; font-weight: 700; }
+    .topbar-actions { display: flex; gap: 1rem; align-items: center; }
+    .live-badge { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--low); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--low); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .btn { padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); cursor: pointer; font-size: 0.8rem; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { background: #00b8d9; color: #000; }
+
+    /* Content */
+    .content { padding: 2rem; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Cards grid */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    .stat-card.critical { border-left: 3px solid var(--critical); }
+    .stat-card.high { border-left: 3px solid var(--high); }
+    .stat-card.medium { border-left: 3px solid var(--medium); }
+    .stat-card.ok { border-left: 3px solid var(--low); }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 2.5rem; font-weight: 800; line-height: 1; }
+    .stat-value.critical { color: var(--critical); }
+    .stat-value.high { color: var(--high); }
+    .stat-value.medium { color: var(--medium); }
+    .stat-value.ok { color: var(--low); }
+    .stat-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+    /* Tables */
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+    .table-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .table-header h3 { font-size: 0.9rem; font-weight: 600; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .data-table th { padding: 0.75rem 1rem; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    .data-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--surface2); }
+
+    /* Severity badges */
+    .badge { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge.critical { background: rgba(239,68,68,0.15); color: var(--critical); }
+    .badge.high { background: rgba(249,115,22,0.15); color: var(--high); }
+    .badge.medium { background: rgba(234,179,8,0.15); color: var(--medium); }
+    .badge.low { background: rgba(34,197,94,0.15); color: var(--low); }
+    .badge.info { background: rgba(59,130,246,0.15); color: var(--info); }
+    .badge.open { background: rgba(239,68,68,0.15); color: var(--critical); }
+    .badge.acknowledged { background: rgba(234,179,8,0.15); color: var(--medium); }
+    .badge.resolved { background: rgba(34,197,94,0.15); color: var(--low); }
+    .badge.false_positive { background: rgba(100,116,139,0.15); color: var(--text-muted); }
+
+    /* Filters bar */
+    .filters { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+    .filter-input { padding: 0.5rem 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.8rem; min-width: 200px; }
+    .filter-input:focus { outline: none; border-color: var(--accent); }
+    select.filter-input { cursor: pointer; }
+
+    /* Rule editor */
+    .rule-editor { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    textarea.yaml-editor { width: 100%; min-height: 300px; background: #0d1117; color: #c9d1d9; border: 1px solid var(--border); border-radius: 6px; padding: 1rem; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.6; resize: vertical; }
+    textarea.yaml-editor:focus { outline: none; border-color: var(--accent); }
+
+    /* Log viewer */
+    .log-stream { background: #0d1117; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; font-family: monospace; font-size: 0.78rem; max-height: 500px; overflow-y: auto; }
+    .log-line { padding: 0.25rem 0; border-bottom: 1px solid rgba(30,45,69,0.5); display: flex; gap: 1rem; }
+    .log-ts { color: var(--text-muted); white-space: nowrap; }
+    .log-host { color: var(--accent); min-width: 120px; }
+    .log-prog { color: #7c3aed; min-width: 100px; }
+    .log-msg { flex: 1; word-break: break-all; }
+    .log-sev-critical { color: var(--critical); }
+    .log-sev-high { color: var(--high); }
+    .log-sev-medium { color: var(--medium); }
+    .log-sev-info, .log-sev-low { color: var(--text-muted); }
+
+    /* Charts */
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    .chart-title { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+    canvas { max-width: 100%; }
+
+    /* Loading */
+    .loading { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto; }
+    .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem; display: block; }
+    .form-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+    /* Tooltip */
+    .mitre-tag { display: inline-flex; padding: 0.15rem 0.5rem; background: rgba(124,58,237,0.15); color: #a78bfa; border-radius: 4px; font-size: 0.7rem; margin: 0.1rem; }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">SOCBox</div>
+      <div class="logo-sub">Security Operations Center</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="navigate('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate('alerts')">
+        <span class="nav-icon">🚨</span> Alertas
+        <span id="alert-badge" style="margin-left:auto;background:var(--critical);color:#fff;border-radius:999px;padding:0.1rem 0.5rem;font-size:0.7rem;display:none">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('logs')">
+        <span class="nav-icon">📋</span> Logs
+      </div>
+      <div class="nav-item" onclick="navigate('rules')">
+        <span class="nav-icon">🛡️</span> Regras
+      </div>
+      <div class="nav-item" onclick="navigate('integrations')">
+        <span class="nav-icon">🔗</span> Integrações
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      SOCBox v1.0.0<br/>
+      <a href="http://localhost:3000" target="_blank" style="color:var(--accent);text-decoration:none;">Grafana Dashboard →</a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <div class="live-badge">
+          <div class="live-dot"></div>
+          LIVE
+        </div>
+        <button class="btn" onclick="refreshAll()">⟳ Atualizar</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD PAGE -->
+      <div id="page-dashboard" class="page active">
+        <div class="stat-grid" id="stat-grid">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="chart-title">Alertas por Severidade (24h)</div>
+            <canvas id="chart-severity" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Top Hosts com Alertas</div>
+            <canvas id="chart-hosts" height="200"></canvas>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>🔴 Alertas Abertos Recentes</h3>
+            <button class="btn btn-primary" onclick="navigate('alerts')">Ver todos →</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hora</th><th>Severidade</th><th>Alerta</th><th>Host</th><th>Ocorrências</th>
+              </tr>
+            </thead>
+            <tbody id="recent-alerts-table">
+              <tr><td colspan="5" class="loading"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ALERTS PAGE -->
+      <div id="page-alerts" class="page">
+        <div class="filters">
+          <input class="filter-input" type="text" id="alert-search" placeholder="🔍 Buscar alertas..." oninput="loadAlerts()">
+          <select class="filter-input" id="alert-status" onchange="loadAlerts()">
+            <option value="">Todos os status</option>
+            <option value="open">Aberto</option>
+            <option value="acknowledged">Reconhecido</option>
+            <option value="in_progress">Em andamento</option>
+            <option value="resolved">Resolvido</option>
+            <option value="false_positive">Falso Positivo</option>
+          </select>
+          <select class="filter-input" id="alert-severity" onchange="loadAlerts()">
+            <option value="">Todas severidades</option>
+            <option value="critical">Crítico</option>
+            <option value="high">Alto</option>
+            <option value="medium">Médio</option>
+            <option value="low">Baixo</option>
+          </select>
+          <select class="filter-input" id="alert-hours" onchange="loadAlerts()">
+            <option value="24">Últimas 24h</option>
+            <option value="72">Últimas 72h</option>
+            <option value="168">Última semana</option>
+          </select>
+          <button class="btn" onclick="bulkAction('acknowledge')">✓ Reconhecer selecionados</button>
+          <button class="btn" onclick="bulkAction('resolve')">✅ Resolver selecionados</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3 id="alerts-count">Carregando...</h3>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="select-all" onchange="toggleSelectAll(this)"></th>
+                <th>Data/Hora</th><th>Sev.</th><th>Alerta</th><th>Host</th>
+                <th>MITRE</th><th>Ocorrências</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-table">
+              <tr><td colspan="9" class="loading"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LOGS PAGE -->
+      <div id="page-logs" class="page">
+        <div class="filters">
+          <input class="filter-input" type="text" id="log-search" placeholder="🔍 Buscar nos logs..." oninput="loadLogs()">
+          <input class="filter-input" type="text" id="log-host" placeholder="Hostname...">
+          <input class="filter-input" type="text" id="log-program" placeholder="Programa...">
+          <select class="filter-input" id="log-severity" onchange="loadLogs()">
+            <option value="">Todas severidades</option>
+            <option value="critical">Crítico</option>
+            <option value="high">Alto</option>
+            <option value="medium">Médio</option>
+            <option value="info">Info</option>
+          </select>
+          <select class="filter-input" id="log-hours" onchange="loadLogs()">
+            <option value="1">Última hora</option>
+            <option value="6">6 horas</option>
+            <option value="24" selected>24 horas</option>
+          </select>
+          <button class="btn btn-primary" onclick="loadLogs()">Filtrar</button>
+        </div>
+        <div class="log-stream" id="log-stream">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+        <div id="log-stats" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;"></div>
+      </div>
+
+      <!-- RULES PAGE -->
+      <div id="page-rules" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+          <div class="filters" style="margin-bottom:0">
+            <input class="filter-input" type="text" id="rule-search" placeholder="🔍 Buscar regras...">
+            <select class="filter-input" id="rule-category" onchange="loadRules()">
+              <option value="">Todas categorias</option>
+              <option value="linux">Linux</option>
+              <option value="network">Network</option>
+              <option value="web">Web</option>
+              <option value="windows">Windows</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="openNewRuleModal()">+ Nova Regra</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3 id="rules-count">Carregando regras...</h3>
+            <button class="btn" onclick="reloadRules()">↻ Recarregar do disco</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Nome</th><th>Categoria</th><th>Severidade</th>
+                <th>MITRE ATT&CK</th><th>Hits</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rules-table">
+              <tr><td colspan="8" class="loading"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- INTEGRATIONS PAGE -->
+      <div id="page-integrations" class="page">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+          <div class="table-card">
+            <div class="table-header"><h3>🔗 Wazuh / OpenSearch</h3></div>
+            <div style="padding:1.5rem">
+              <div class="form-group">
+                <label class="form-label">OpenSearch URL</label>
+                <input class="filter-input" style="width:100%" placeholder="https://localhost:9200">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Usuário</label>
+                <input class="filter-input" style="width:100%" placeholder="admin">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Senha</label>
+                <input class="filter-input" style="width:100%" type="password">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Index Pattern</label>
+                <input class="filter-input" style="width:100%" value="wazuh-alerts-4.x-*">
+              </div>
+              <button class="btn btn-primary">Testar Conexão</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-header"><h3>📊 Zabbix</h3></div>
+            <div style="padding:1.5rem">
+              <div class="form-group">
+                <label class="form-label">Zabbix URL</label>
+                <input class="filter-input" style="width:100%" placeholder="http://localhost/zabbix">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Usuário</label>
+                <input class="filter-input" style="width:100%" placeholder="Admin">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Senha</label>
+                <input class="filter-input" style="width:100%" type="password">
+              </div>
+              <button class="btn btn-primary">Testar Conexão</button>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-header"><h3>📈 Grafana</h3></div>
+            <div style="padding:1.5rem">
+              <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
+                O SOCBox expõe um endpoint SimpleJSON na rota <code style="color:var(--accent)">/grafana</code>.<br>
+                Configure no Grafana como datasource <strong>SimpleJSON</strong> apontando para:
+              </p>
+              <code style="background:#0d1117;padding:0.5rem 1rem;border-radius:6px;display:block;color:var(--accent)">
+                http://localhost:8765/grafana
+              </code>
+              <div style="margin-top:1rem">
+                <a href="http://localhost:3000" target="_blank" class="btn btn-primary">Abrir Grafana →</a>
+              </div>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-header"><h3>📨 Syslog Receiver</h3></div>
+            <div style="padding:1.5rem;font-size:0.85rem;color:var(--text-muted)">
+              <p style="margin-bottom:0.5rem">SOCBox recebe syslog UDP na porta:</p>
+              <code style="background:#0d1117;padding:0.5rem 1rem;border-radius:6px;display:block;color:var(--accent);margin-bottom:1rem">UDP 514</code>
+              <p style="margin-bottom:0.5rem">Configure seu rsyslog para enviar:</p>
+              <code style="background:#0d1117;padding:0.5rem 1rem;border-radius:6px;display:block;color:#c9d1d9;font-size:0.78rem">
+                *.* @localhost:514
+              </code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div>
+
+<!-- Alert Detail Modal -->
+<div class="modal-overlay" id="alert-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-alert-title">Detalhes do Alerta</div>
+    <div id="modal-alert-body"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Fechar</button>
+      <button class="btn" id="modal-ack-btn">Reconhecer</button>
+      <button class="btn btn-primary" id="modal-resolve-btn">Resolver</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Rule Modal -->
+<div class="modal-overlay" id="rule-modal">
+  <div class="modal">
+    <div class="modal-title">Nova Regra de Detecção</div>
+    <label class="form-label">YAML da Regra (formato Sigma-compatible)</label>
+    <textarea class="yaml-editor" id="rule-yaml-editor">id: minha-nova-regra
+title: Minha Nova Regra
+description: Descrição da regra de detecção
+author: Seu Nome
+version: "1.0"
+level: medium
+category: linux
+tags:
+  - attack.t1234
+detection:
+  selection:
+    program:
+      - sshd
+    message:
+      contains:
+        - "suspicious term"
+  condition: selection</textarea>
+    <div class="form-actions">
+      <button class="btn" onclick="document.getElementById('rule-modal').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveNewRule()">Salvar Regra</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1';
+let currentAlert = null;
+let selectedAlertIds = new Set();
+
+// Navigation
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const nav = document.querySelector(`[onclick="navigate('${page}')"]`);
+  if (nav) nav.classList.add('active');
+  const titles = {dashboard:'Dashboard',alerts:'Alertas',logs:'Logs em Tempo Real',rules:'Regras de Detecção',integrations:'Integrações'};
+  document.getElementById('page-title').textContent = titles[page] || page;
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'alerts') loadAlerts();
+  if (page === 'logs') loadLogs();
+  if (page === 'rules') loadRules();
+}
+
+// Format time
+function fmtTime(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  return d.toLocaleString('pt-BR');
+}
+
+// Severity badge
+function sevBadge(sev) {
+  return `<span class="badge ${sev}">${sev}</span>`;
+}
+
+// Status badge
+function statusBadge(s) {
+  const labels = {open:'Aberto',acknowledged:'Reconhecido',in_progress:'Em andamento',resolved:'Resolvido',false_positive:'Falso+'};
+  return `<span class="badge ${s}">${labels[s]||s}</span>`;
+}
+
+// Dashboard
+async function loadDashboard() {
+  try {
+    const stats = await fetch(API+'/stats/overview').then(r=>r.json());
+    const a = stats.alerts, l = stats.logs;
+
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-card critical">
+        <div class="stat-label">Alertas Críticos</div>
+        <div class="stat-value critical">${a.critical||0}</div>
+        <div class="stat-sub">abertos agora</div>
+      </div>
+      <div class="stat-card high">
+        <div class="stat-label">Alertas Abertos</div>
+        <div class="stat-value high">${a.open||0}</div>
+        <div class="stat-sub">total abertos</div>
+      </div>
+      <div class="stat-card medium">
+        <div class="stat-label">Alertas (24h)</div>
+        <div class="stat-value medium">${a.last_24h||0}</div>
+        <div class="stat-sub">últimas 24 horas</div>
+      </div>
+      <div class="stat-card ok">
+        <div class="stat-label">Eventos/seg</div>
+        <div class="stat-value ok">${l.eps||0}</div>
+        <div class="stat-sub">${l.last_24h||0} eventos (24h)</div>
+      </div>
+    `;
+
+    // Update alert badge
+    if (a.open > 0) {
+      const badge = document.getElementById('alert-badge');
+      badge.textContent = a.open;
+      badge.style.display = '';
+    }
+
+    // Recent alerts table
+    const tbody = document.getElementById('recent-alerts-table');
+    if (!stats.recent_alerts || stats.recent_alerts.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty"><div class="empty-icon">✅</div>Nenhum alerta aberto!</td></tr>';
+    } else {
+      tbody.innerHTML = stats.recent_alerts.map(a => `
+        <tr>
+          <td>${fmtTime(a.created_at)}</td>
+          <td>${sevBadge(a.severity)}</td>
+          <td>${a.title}</td>
+          <td><code style="color:var(--accent);font-size:0.8rem">${a.hostname||'-'}</code></td>
+          <td>1</td>
+        </tr>
+      `).join('');
+    }
+
+    // Charts
+    renderSeverityChart(a.by_severity||{});
+    renderHostsChart(stats.top_hosts||[]);
+
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function renderSeverityChart(bySev) {
+  const canvas = document.getElementById('chart-severity');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const labels = Object.keys(bySev);
+  const data = Object.values(bySev);
+  const colors = {critical:'#ef4444',high:'#f97316',medium:'#eab308',low:'#22c55e',info:'#3b82f6'};
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (labels.length === 0) {
+    ctx.fillStyle = '#64748b'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Sem dados', canvas.width/2, canvas.height/2);
+    return;
+  }
+  
+  const maxVal = Math.max(...data) || 1;
+  const barW = (canvas.width - 60) / labels.length - 10;
+  canvas.height = 180;
+  
+  labels.forEach((lbl, i) => {
+    const x = 30 + i * (barW + 10);
+    const barH = ((data[i] / maxVal) * 120);
+    const y = 130 - barH;
+    ctx.fillStyle = colors[lbl] || '#64748b';
+    ctx.fillRect(x, y, barW, barH);
+    ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(lbl, x + barW/2, 150);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(data[i], x + barW/2, y - 5);
+  });
+}
+
+function renderHostsChart(hosts) {
+  const canvas = document.getElementById('chart-hosts');
+  if (!canvas || hosts.length === 0) return;
+  const ctx = canvas.getContext('2d');
+  canvas.height = 180;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  const maxVal = Math.max(...hosts.map(h => h.count)) || 1;
+  hosts.slice(0, 5).forEach((h, i) => {
+    const y = 20 + i * 30;
+    const barW = ((h.count / maxVal) * (canvas.width - 200));
+    ctx.fillStyle = '#00d4ff'; ctx.fillRect(0, y, barW, 20);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(h.hostname || 'unknown', barW + 5, y + 14);
+    ctx.fillStyle = '#64748b'; ctx.textAlign = 'right';
+    ctx.fillText(h.count, barW - 5, y + 14);
+  });
+}
+
+// Alerts
+async function loadAlerts() {
+  const search = document.getElementById('alert-search')?.value || '';
+  const status = document.getElementById('alert-status')?.value || '';
+  const severity = document.getElementById('alert-severity')?.value || '';
+  const hours = document.getElementById('alert-hours')?.value || '24';
+
+  let url = `${API}/alerts?limit=100&hours=${hours}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
+  if (status) url += `&status=${status}`;
+  if (severity) url += `&severity=${severity}`;
+
+  try {
+    const data = await fetch(url).then(r => r.json());
+    document.getElementById('alerts-count').textContent = `${data.total} alerta(s) encontrado(s)`;
+    
+    const tbody = document.getElementById('alerts-table');
+    if (!data.alerts || data.alerts.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="empty-icon">🎉</div>Nenhum alerta encontrado!</div></td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = data.alerts.map(a => `
+      <tr>
+        <td><input type="checkbox" class="alert-cb" value="${a.id}" onchange="toggleAlertSelect(${a.id}, this.checked)"></td>
+        <td style="white-space:nowrap;font-size:0.78rem">${fmtTime(a.created_at)}</td>
+        <td>${sevBadge(a.severity)}</td>
+        <td>
+          <div style="font-weight:600;cursor:pointer;color:var(--text)" onclick="viewAlert(${a.id})">${a.title}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">${a.rule_id}</div>
+        </td>
+        <td><code style="color:var(--accent);font-size:0.8rem">${a.hostname||'-'}</code></td>
+        <td>${(a.mitre_attack||[]).map(m=>`<span class="mitre-tag">${m}</span>`).join('')}</td>
+        <td style="font-weight:700">${a.count}</td>
+        <td>${statusBadge(a.status)}</td>
+        <td>
+          <button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="updateAlertStatus(${a.id},'acknowledged')">ACK</button>
+          <button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="updateAlertStatus(${a.id},'resolved')">✓</button>
+          <button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="updateAlertStatus(${a.id},'false_positive')">FP</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) { console.error(e); }
+}
+
+function toggleAlertSelect(id, checked) {
+  if (checked) selectedAlertIds.add(id);
+  else selectedAlertIds.delete(id);
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.alert-cb').forEach(c => {
+    c.checked = cb.checked;
+    const id = parseInt(c.value);
+    if (cb.checked) selectedAlertIds.add(id);
+    else selectedAlertIds.delete(id);
+  });
+}
+
+async function updateAlertStatus(id, status) {
+  await fetch(`${API}/alerts/${id}`, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({status})
+  });
+  loadAlerts();
+}
+
+async function bulkAction(action) {
+  if (selectedAlertIds.size === 0) { alert('Selecione alertas primeiro!'); return; }
+  await fetch(`${API}/alerts/bulk-action?action=${action}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(Array.from(selectedAlertIds))
+  });
+  selectedAlertIds.clear();
+  loadAlerts();
+}
+
+async function viewAlert(id) {
+  const a = await fetch(`${API}/alerts/${id}`).then(r=>r.json());
+  document.getElementById('modal-alert-title').textContent = a.rule_name;
+  document.getElementById('modal-alert-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div><label class="form-label">Severidade</label>${sevBadge(a.severity)}</div>
+      <div><label class="form-label">Status</label>${statusBadge(a.status)}</div>
+      <div><label class="form-label">Host</label><code style="color:var(--accent)">${a.hostname||'-'}</code></div>
+      <div><label class="form-label">Ocorrências</label><strong>${a.count}</strong></div>
+      <div><label class="form-label">Primeiro visto</label>${fmtTime(a.first_seen)}</div>
+      <div><label class="form-label">Último visto</label>${fmtTime(a.last_seen)}</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descrição</label>
+      <p style="font-size:0.85rem;color:var(--text-muted)">${a.description||'Sem descrição'}</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">MITRE ATT&CK</label>
+      <div>${(a.mitre_attack||[]).map(m=>`<span class="mitre-tag">${m}</span>`).join(' ')||'Nenhum'}</div>
+    </div>
+    ${a.evidence?.length ? `
+    <div class="form-group">
+      <label class="form-label">Evidências (últimas ${a.evidence.length})</label>
+      <div class="log-stream" style="max-height:200px">
+        ${a.evidence.slice(-5).map(e=>`
+          <div class="log-line">
+            <span class="log-ts">${fmtTime(e.timestamp)}</span>
+            <span class="log-msg">${e.message}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>` : ''}
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <textarea class="yaml-editor" id="modal-notes" style="min-height:80px">${a.notes||''}</textarea>
+    </div>
+  `;
+  document.getElementById('modal-ack-btn').onclick = () => { updateAlertStatus(a.id,'acknowledged'); closeModal(); };
+  document.getElementById('modal-resolve-btn').onclick = () => { updateAlertStatus(a.id,'resolved'); closeModal(); };
+  document.getElementById('alert-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+}
+
+// Logs
+async function loadLogs() {
+  const search = document.getElementById('log-search')?.value || '';
+  const host = document.getElementById('log-host')?.value || '';
+  const prog = document.getElementById('log-program')?.value || '';
+  const sev = document.getElementById('log-severity')?.value || '';
+  const hours = document.getElementById('log-hours')?.value || '1';
+
+  let url = `${API}/logs?limit=200&hours=${hours}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
+  if (host) url += `&hostname=${encodeURIComponent(host)}`;
+  if (prog) url += `&program=${encodeURIComponent(prog)}`;
+  if (sev) url += `&severity=${sev}`;
+
+  try {
+    const data = await fetch(url).then(r => r.json());
+    const stream = document.getElementById('log-stream');
+
+    if (!data.logs || data.logs.length === 0) {
+      stream.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Nenhum log encontrado</div>';
+      return;
+    }
+
+    stream.innerHTML = data.logs.map(l => `
+      <div class="log-line">
+        <span class="log-ts">${fmtTime(l.timestamp)}</span>
+        <span class="log-host log-sev-${l.severity}">[${l.severity||'info'}]</span>
+        <span class="log-host">${l.hostname||'-'}</span>
+        <span class="log-prog">${l.program||'-'}</span>
+        <span class="log-msg">${escHtml(l.message)}</span>
+      </div>
+    `).join('');
+  } catch(e) { console.error(e); }
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Rules
+async function loadRules() {
+  const cat = document.getElementById('rule-category')?.value || '';
+  const search = document.getElementById('rule-search')?.value || '';
+  let url = `${API}/rules?limit=200`;
+  if (cat) url += `&category=${cat}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
+
+  try {
+    const data = await fetch(url).then(r => r.json());
+    document.getElementById('rules-count').textContent = `${data.total} regra(s)`;
+    const tbody = document.getElementById('rules-table');
+
+    if (!data.rules || data.rules.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">Nenhuma regra carregada</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.rules.map(r => `
+      <tr>
+        <td><code style="font-size:0.75rem;color:var(--text-muted)">${r.rule_id}</code></td>
+        <td>
+          <div style="font-weight:600">${r.name}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">${r.description?.slice(0,60)||''}</div>
+        </td>
+        <td><span class="badge info">${r.category}</span></td>
+        <td>${sevBadge(r.severity)}</td>
+        <td>${(r.mitre_attack||[]).map(m=>`<span class="mitre-tag">${m}</span>`).join('')||'-'}</td>
+        <td style="font-weight:700;color:${r.hit_count>0?'var(--high)':'var(--text-muted)'}">${r.hit_count}</td>
+        <td>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:0.5rem">
+            <input type="checkbox" ${r.enabled?'checked':''} onchange="toggleRule('${r.rule_id}', this.checked)">
+            ${r.enabled ? '<span style="color:var(--low)">Ativa</span>' : '<span style="color:var(--text-muted)">Inativa</span>'}
+          </label>
+        </td>
+        <td>
+          <button class="btn" style="padding:0.25rem 0.5rem;font-size:0.75rem" onclick="viewRule('${r.rule_id}')">Ver YAML</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function toggleRule(ruleId, enabled) {
+  await fetch(`${API}/rules/${ruleId}`, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({enabled})
+  });
+}
+
+async function viewRule(ruleId) {
+  const r = await fetch(`${API}/rules/${ruleId}`).then(res=>res.json());
+  document.getElementById('rule-yaml-editor').value = r.rule_yaml;
+  document.getElementById('rule-modal').classList.add('open');
+}
+
+async function reloadRules() {
+  await fetch(`${API}/rules/reload`, {method:'POST'});
+  loadRules();
+}
+
+function openNewRuleModal() {
+  document.getElementById('rule-yaml-editor').value = `id: nova-regra-${Date.now()}
+title: Minha Nova Regra
+description: Descrição
+author: ${document.title}
+version: "1.0"
+level: medium
+category: linux
+tags:
+  - attack.t1234
+detection:
+  selection:
+    program:
+      - sshd
+    message:
+      contains:
+        - "termo suspeito"
+  condition: selection`;
+  document.getElementById('rule-modal').classList.add('open');
+}
+
+async function saveNewRule() {
+  const yaml = document.getElementById('rule-yaml-editor').value;
+  const resp = await fetch(`${API}/rules`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({rule_yaml: yaml})
+  });
+  const data = await resp.json();
+  if (resp.ok) {
+    alert(`Regra criada: ${data.rule_id}`);
+    closeModal();
+    loadRules();
+  } else {
+    alert(`Erro: ${data.detail}`);
+  }
+}
+
+function refreshAll() {
+  const active = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (active === 'dashboard') loadDashboard();
+  if (active === 'alerts') loadAlerts();
+  if (active === 'logs') loadLogs();
+  if (active === 'rules') loadRules();
+}
+
+// Auto-refresh
+setInterval(refreshAll, 30000);
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>

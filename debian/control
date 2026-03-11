@@ -1,0 +1,23 @@
+Package: socbox
+Version: 1.0.0
+Section: net
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), python3-pip, python3-venv, adduser
+Recommends: grafana, nginx
+Suggests: wazuh-manager, zabbix-server-mysql
+Maintainer: SOCBox Community <socbox@example.com>
+Homepage: https://github.com/yourusername/socbox
+Description: Unified Security Operations Center Platform
+ SOCBox is a SIEM-like platform that unifies log analysis,
+ alert detection, and security event management in a single
+ installable package.
+ .
+ Features:
+  - Real-time log ingestion from files, syslog UDP, and APIs
+  - Sigma-compatible YAML detection rules engine
+  - Alert management with MITRE ATT&CK mapping
+  - Grafana integration via SimpleJSON datasource
+  - Web UI for log analysis and alert triage
+  - REST API for automation and integrations
+  - Wazuh/OpenSearch and Zabbix integrations

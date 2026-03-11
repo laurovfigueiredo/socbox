@@ -1,0 +1,24 @@
+id: net-port-scan
+title: Possible Port Scan Detected
+description: >
+  Multiple connection attempts to various ports from a single source,
+  suggesting port scanning activity.
+author: SOCBox Community
+version: "1.0"
+level: medium
+category: network
+tags:
+  - attack.discovery
+  - attack.t1046
+  - port_scan
+  - reconnaissance
+detection:
+  selection:
+    message:
+      contains:
+        - "Connection refused"
+        - "REJECT"
+        - "DPT="
+        - "nmap"
+        - "SYN"
+  condition: selection

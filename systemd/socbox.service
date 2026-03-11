@@ -1,0 +1,32 @@
+[Unit]
+Description=SOCBox - Security Operations Center Platform
+After=network.target
+Documentation=https://github.com/yourusername/socbox
+
+[Service]
+Type=simple
+User=socbox
+Group=socbox
+WorkingDirectory=/var/lib/socbox
+EnvironmentFile=/etc/socbox/socbox.env
+ExecStart=/usr/bin/socbox-server
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/socbox/socbox.log
+StandardError=append:/var/log/socbox/socbox-error.log
+SyslogIdentifier=socbox
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/socbox /var/log/socbox /etc/socbox
+ReadOnlyPaths=/etc/socbox/rules /usr/share/socbox
+PrivateTmp=true
+ProtectHome=true
+
+# Allow binding to low ports (syslog UDP 514)
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

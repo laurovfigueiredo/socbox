@@ -1,0 +1,100 @@
+#!/bin/bash
+set -e
+
+SOCBOX_USER="socbox"
+SOCBOX_GROUP="socbox"
+
+case "$1" in
+  configure)
+    # Create socbox system user
+    if ! id "$SOCBOX_USER" &>/dev/null; then
+      adduser --system --group --no-create-home \
+        --home /var/lib/socbox \
+        --shell /usr/sbin/nologin \
+        --gecos "SOCBox Security Platform" \
+        "$SOCBOX_USER"
+    fi
+
+    # Create directories
+    mkdir -p /var/lib/socbox
+    mkdir -p /var/log/socbox
+    mkdir -p /etc/socbox/rules
+    mkdir -p /usr/share/socbox/web
+
+    # Copy default rules if not present
+    if [ -d /usr/share/socbox/rules-default ] && [ -z "$(ls -A /etc/socbox/rules)" ]; then
+      cp -r /usr/share/socbox/rules-default/* /etc/socbox/rules/
+    fi
+
+    # Copy default config if not present
+    if [ ! -f /etc/socbox/socbox.env ]; then
+      cp /usr/share/socbox/socbox.env.example /etc/socbox/socbox.env
+      echo "⚠️  Edit /etc/socbox/socbox.env to configure SOCBox!"
+    fi
+
+    # Copy web UI
+    if [ -d /usr/share/socbox/web-dist ]; then
+      cp -r /usr/share/socbox/web-dist/* /usr/share/socbox/web/
+    fi
+
+    # Set ownership
+    chown -R $SOCBOX_USER:$SOCBOX_GROUP /var/lib/socbox /var/log/socbox
+    chmod 750 /var/lib/socbox /var/log/socbox
+    chown root:$SOCBOX_GROUP /etc/socbox/socbox.env
+    chmod 640 /etc/socbox/socbox.env
+
+    # Install Python dependencies
+    echo "Installing Python dependencies..."
+    VENV_DIR=/opt/socbox/venv
+    mkdir -p /opt/socbox
+    python3 -m venv $VENV_DIR
+    $VENV_DIR/bin/pip install --quiet --upgrade pip
+    $VENV_DIR/bin/pip install --quiet \
+      fastapi uvicorn[standard] \
+      sqlalchemy aiosqlite \
+      pydantic-settings pyyaml \
+      aiofiles aiohttp \
+      python-multipart jinja2
+
+    # Create launcher
+    cat > /usr/bin/socbox-server <<'LAUNCHER'
+#!/bin/bash
+source /opt/socbox/venv/bin/activate
+exec python3 -m socbox.main "$@"
+LAUNCHER
+    chmod +x /usr/bin/socbox-server
+
+    # Add PYTHONPATH for socbox module
+    echo 'PYTHONPATH=/usr/lib/socbox' >> /etc/socbox/socbox.env
+
+    # Enable and start service
+    systemctl daemon-reload
+    systemctl enable socbox.service
+    systemctl start socbox.service || true
+
+    echo ""
+    echo "✅ SOCBox installed successfully!"
+    echo ""
+    echo "   Web UI:     http://localhost:8765"
+    echo "   Config:     /etc/socbox/socbox.env"
+    echo "   Rules:      /etc/socbox/rules/"
+    echo "   Logs:       /var/log/socbox/"
+    echo ""
+    echo "   Commands:"
+    echo "   socboxctl status   → check status"
+    echo "   socboxctl restart  → restart service"
+    echo "   socboxctl logs     → tail logs"
+    echo ""
+    echo "   To enable Wazuh/Zabbix integration:"
+    echo "   edit /etc/socbox/socbox.env and restart"
+    echo ""
+  ;;
+  abort-upgrade|abort-remove|abort-deconfigure)
+  ;;
+  *)
+    echo "postinst called with unknown argument: $1" >&2
+    exit 1
+  ;;
+esac
+
+exit 0

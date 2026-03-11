@@ -1,0 +1,28 @@
+id: linux-sudo-abuse
+title: Suspicious sudo Usage
+description: >
+  Detection of unauthorized sudo usage attempts or sudo used with
+  suspicious commands that may indicate privilege escalation.
+author: SOCBox Community
+version: "1.0"
+level: high
+category: linux
+tags:
+  - attack.privilege_escalation
+  - attack.t1548
+  - sudo
+  - linux
+detection:
+  selection:
+    program:
+      - sudo
+      - su
+    message:
+      contains:
+        - "NOT in sudoers"
+        - "incorrect password attempts"
+        - "sudo: pam_authenticate"
+        - "user NOT in sudoers"
+  condition: selection
+falsepositives:
+  - Legitimate users forgetting their sudoers permissions

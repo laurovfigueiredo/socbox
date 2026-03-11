@@ -1,0 +1,22 @@
+id: linux-user-added
+title: New User Account Created
+description: A new user account was created on the system.
+author: SOCBox Community
+version: "1.0"
+level: medium
+category: linux
+tags:
+  - attack.persistence
+  - attack.t1136
+  - user_management
+detection:
+  selection:
+    program:
+      - useradd
+      - adduser
+    message:
+      contains:
+        - "new user"
+        - "new group"
+        - "useradd"
+  condition: selection

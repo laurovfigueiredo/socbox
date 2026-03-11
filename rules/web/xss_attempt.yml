@@ -1,0 +1,25 @@
+id: web-xss-attempt
+title: Cross-Site Scripting (XSS) Attempt
+description: HTTP request containing XSS payload patterns.
+author: SOCBox Community
+version: "1.0"
+level: medium
+category: web
+tags:
+  - attack.t1059
+  - xss
+  - web
+detection:
+  selection:
+    program:
+      - nginx
+      - apache2
+    message:
+      contains:
+        - "<script>"
+        - "javascript:"
+        - "onerror="
+        - "onload="
+        - "alert("
+        - "document.cookie"
+  condition: selection
