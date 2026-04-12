@@ -1,0 +1,101 @@
+# SOCBox - .gitignore
+
+# Logs
+*.log
+*.log.*
+/var/log/
+/var/ossec/logs/
+
+# Configurações sensíveis
+config/ossec.conf.local
+config/*-local.yml
+.env
+.env.local
+.env.*.local
+
+# Credenciais
+*.key
+*.pem
+*.crt
+*.cert
+id_rsa
+id_rsa.pub
+known_hosts
+authorized_keys
+
+# Caches
+.cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Dados sensíveis
+data/
+backup/
+dump/
+*.sql
+*.dump
+
+# Build
+build/
+dist/
+*.egg-info/
+.tox/
+
+# OS
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Temporários
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+
+# Git
+.git/
+.gitmodules
+
+# Docker (se usar)
+.dockerignore
+docker-compose.override.yml
+
+# Node (Grafana)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Java (Elasticsearch/OpenSearch)
+*.class
+*.jar
+*.war
+
+# Dados do sistema
+/var/
+/proc/
+/sys/
+/etc/
+
+# Diretórios privados
+/private/
+/secrets/
+.secrets/
+
+# Grafana
+grafana.db
+grafana.db-*
