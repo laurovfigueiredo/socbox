@@ -1,5 +1,5 @@
 #!/bin/bash
-# PentestHub - Uninstall Script
+# PentestOs - Uninstall Script
 
 set -e
 
@@ -12,17 +12,17 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
-echo -e "${RED}[*] Desinstalando PentestHub...${NC}"
+echo -e "${RED}[*] Desinstalando PentestOs...${NC}"
 
 # Stop service
-systemctl stop pentesthub 2>/dev/null || true
-systemctl disable pentesthub 2>/dev/null || true
+systemctl stop pentestos 2>/dev/null || true
+systemctl disable pentestos 2>/dev/null || true
 
 # Remove files
-rm -f /etc/systemd/system/pentesthub.service
-rm -f /usr/local/bin/pentesthub
-rm -rf /opt/pentesthub
+rm -f /etc/systemd/system/pentestos.service
+rm -f /usr/local/bin/pentestos
+rm -rf /opt/pentestos
 
 systemctl daemon-reload
 
-echo -e "${GREEN}[*] PentestHub desinstalado com sucesso.${NC}"
+echo -e "${GREEN}[*] PentestOs desinstalado com sucesso.${NC}"

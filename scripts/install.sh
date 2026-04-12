@@ -1,6 +1,6 @@
 #!/bin/bash
 # ══════════════════════════════════════════════════════════
-# PentestHub - Installation Script for Kali Linux
+# PentestOs - Installation Script for Kali Linux
 # ══════════════════════════════════════════════════════════
 
 set -e
@@ -12,14 +12,14 @@ BLUE='\033[0;34m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-INSTALL_DIR="/opt/pentesthub"
-BIN_LINK="/usr/local/bin/pentesthub"
-SERVICE_FILE="/etc/systemd/system/pentesthub.service"
+INSTALL_DIR="/opt/pentestos"
+BIN_LINK="/usr/local/bin/pentestos"
+SERVICE_FILE="/etc/systemd/system/pentestos.service"
 VERSION="1.0.0"
 
 echo -e "${CYAN}"
 echo "  ╔══════════════════════════════════════════════════════╗"
-echo "  ║           PentestHub v${VERSION} Installer               ║"
+echo "  ║           PentestOs v${VERSION} Installer               ║"
 echo "  ║   Automated Pentesting Platform for Kali Linux      ║"
 echo "  ╚══════════════════════════════════════════════════════╝"
 echo -e "${NC}"
@@ -45,16 +45,16 @@ apt-get install -y -qq python3 python3-pip python3-venv git curl wget \
 
 echo -e "${BLUE}[*] Criando diretorio de instalacao: ${INSTALL_DIR}${NC}"
 mkdir -p "${INSTALL_DIR}"
-mkdir -p /tmp/pentesthub-results
-mkdir -p /tmp/pentesthub-reports
+mkdir -p /tmp/pentestos-results
+mkdir -p /tmp/pentestos-reports
 
 # Copy files or clone
-if [ -d "pentesthub" ]; then
+if [ -d "pentestos" ]; then
     echo -e "${BLUE}[*] Copiando arquivos do projeto...${NC}"
     cp -r . "${INSTALL_DIR}/"
-elif [ -n "$PENTESTHUB_REPO" ]; then
+elif [ -n "$PENTESTOS_REPO" ]; then
     echo -e "${BLUE}[*] Clonando repositorio...${NC}"
-    git clone "$PENTESTHUB_REPO" "${INSTALL_DIR}/"
+    git clone "$PENTESTOS_REPO" "${INSTALL_DIR}/"
 else
     echo -e "${BLUE}[*] Copiando arquivos locais...${NC}"
     cp -r "$(dirname "$0")/.." "${INSTALL_DIR}/"
@@ -75,27 +75,27 @@ pip install --quiet weasyprint 2>/dev/null || echo -e "${YELLOW}[!] weasyprint n
 echo -e "${BLUE}[*] Criando link simbolico...${NC}"
 cat > "${BIN_LINK}" << 'LAUNCHER'
 #!/bin/bash
-cd /opt/pentesthub
+cd /opt/pentestos
 source venv/bin/activate
-export PENTESTHUB_HOST="${PENTESTHUB_HOST:-0.0.0.0}"
-export PENTESTHUB_PORT="${PENTESTHUB_PORT:-5000}"
-python3 -m pentesthub.app "$@"
+export PENTESTOS_HOST="${PENTESTOS_HOST:-0.0.0.0}"
+export PENTESTOS_PORT="${PENTESTOS_PORT:-5000}"
+python3 -m pentestos.app "$@"
 LAUNCHER
 chmod +x "${BIN_LINK}"
 
 echo -e "${BLUE}[*] Criando servico systemd...${NC}"
 cat > "${SERVICE_FILE}" << 'SERVICE'
 [Unit]
-Description=PentestHub - Automated Pentesting Platform
+Description=PentestOs - Automated Pentesting Platform
 After=network.target
 
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/pentesthub
-Environment=PENTESTHUB_HOST=0.0.0.0
-Environment=PENTESTHUB_PORT=5000
-ExecStart=/opt/pentesthub/venv/bin/python3 -m pentesthub.app
+WorkingDirectory=/opt/pentestos
+Environment=PENTESTOS_HOST=0.0.0.0
+Environment=PENTESTOS_PORT=5000
+ExecStart=/opt/pentestos/venv/bin/python3 -m pentestos.app
 Restart=on-failure
 RestartSec=5
 
@@ -104,7 +104,7 @@ WantedBy=multi-user.target
 SERVICE
 
 systemctl daemon-reload
-systemctl enable pentesthub
+systemctl enable pentestos
 
 echo -e "${BLUE}[*] Instalando ferramentas de pentest comuns...${NC}"
 apt-get install -y -qq \
@@ -133,18 +133,18 @@ pip install --quiet shodan 2>/dev/null || true
 
 echo ""
 echo -e "${GREEN}  ╔══════════════════════════════════════════════════════╗"
-echo -e "  ║       PentestHub instalado com sucesso!              ║"
+echo -e "  ║       PentestOs instalado com sucesso!              ║"
 echo -e "  ╠══════════════════════════════════════════════════════╣"
 echo -e "  ║                                                      ║"
-echo -e "  ║   Iniciar:  sudo pentesthub                          ║"
-echo -e "  ║   Servico:  sudo systemctl start pentesthub          ║"
+echo -e "  ║   Iniciar:  sudo pentestos                          ║"
+echo -e "  ║   Servico:  sudo systemctl start pentestos          ║"
 echo -e "  ║   URL:      http://localhost:5000                    ║"
 echo -e "  ║                                                      ║"
-echo -e "  ║   Ou use:   sudo systemctl start pentesthub          ║"
+echo -e "  ║   Ou use:   sudo systemctl start pentestos          ║"
 echo -e "  ║             para iniciar como servico                ║"
 echo -e "  ║                                                      ║"
 echo -e "  ╚══════════════════════════════════════════════════════╝${NC}"
 echo ""
-echo -e "${CYAN}[*] Para iniciar agora: ${GREEN}sudo pentesthub${NC}"
+echo -e "${CYAN}[*] Para iniciar agora: ${GREEN}sudo pentestos${NC}"
 echo -e "${CYAN}[*] Acessar no navegador: ${GREEN}http://localhost:5000${NC}"
 echo ""

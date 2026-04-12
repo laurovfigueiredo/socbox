@@ -1,19 +1,19 @@
-"""Setup script for PentestHub."""
+"""Setup script for PentestOs."""
 
 from setuptools import setup, find_packages
 
 setup(
-    name="pentesthub",
+    name="pentestos",
     version="1.0.0",
     description="Automated Web Pentesting Platform for Kali Linux",
     long_description=open("README.md", encoding="utf-8").read(),
     long_description_content_type="text/markdown",
-    author="PentestHub Team",
+    author="PentestOs Team",
     license="MIT",
     packages=find_packages(),
     include_package_data=True,
     package_data={
-        "pentesthub": [
+        "pentestos": [
             "templates/*.html",
             "static/css/*.css",
             "static/js/*.js",
@@ -31,7 +31,7 @@ setup(
     ],
     entry_points={
         "console_scripts": [
-            "pentesthub=pentesthub.app:main",
+            "pentestos=pentestos.app:main",
         ],
     },
     python_requires=">=3.10",

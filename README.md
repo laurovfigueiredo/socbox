@@ -1,8 +1,8 @@
-# PentestHub
+# PentestOs
 
 **Plataforma Web Automatizada de Pentest para Kali Linux**
 
-PentestHub e uma ferramenta web que integra mais de 60 ferramentas de seguranca em uma interface unica, intuitiva e automatizada, acessivel pelo navegador. Ideal para pentest web externo/interno, pentest de servidores e redes, wireless, e muito mais.
+PentestOs e uma ferramenta web que integra mais de 60 ferramentas de seguranca em uma interface unica, intuitiva e automatizada, acessivel pelo navegador. Ideal para pentest web externo/interno, pentest de servidores e redes, wireless, e muito mais.
 
 ---
 
@@ -39,21 +39,21 @@ cd socbox
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-python3 -m pentesthub.app
+python3 -m pentestos.app
 ```
 
 ---
 
 ## Uso
 
-### Iniciar o PentestHub
+### Iniciar o PentestOs
 
 ```bash
 # Via comando direto
-sudo pentesthub
+sudo pentestos
 
 # Via systemd
-sudo systemctl start pentesthub
+sudo systemctl start pentestos
 
 # Acessar no navegador
 xdg-open http://localhost:5000
@@ -126,8 +126,8 @@ Katana, GAU, ParamSpider, Arjun, LinkFinder
 ## Estrutura do Projeto
 
 ```
-pentesthub/
-├── pentesthub/           # Codigo principal
+pentestos/
+├── pentestos/           # Codigo principal
 │   ├── app.py            # Flask application
 │   ├── tools/
 │   │   ├── definitions.py  # Definicoes de todas as ferramentas
@@ -150,9 +150,9 @@ pentesthub/
 Variaveis de ambiente:
 
 ```bash
-PENTESTHUB_HOST=0.0.0.0    # Host (padrao: 0.0.0.0)
-PENTESTHUB_PORT=5000        # Porta (padrao: 5000)
-PENTESTHUB_DEBUG=false      # Debug mode
+PENTESTOS_HOST=0.0.0.0    # Host (padrao: 0.0.0.0)
+PENTESTOS_PORT=5000        # Porta (padrao: 5000)
+PENTESTOS_DEBUG=false      # Debug mode
 ```
 
 ---
