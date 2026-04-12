@@ -1,47 +1,45 @@
+"""Setup script for PentestHub."""
+
 from setuptools import setup, find_packages
 
 setup(
-    name="socbox",
+    name="pentesthub",
     version="1.0.0",
-    description="Unified Security Operations Center Platform",
-    long_description=open("README.md").read(),
+    description="Automated Web Pentesting Platform for Kali Linux",
+    long_description=open("README.md", encoding="utf-8").read(),
     long_description_content_type="text/markdown",
-    author="SOCBox Community",
-    url="https://github.com/yourusername/socbox",
+    author="PentestHub Team",
     license="MIT",
-    package_dir={"": "src"},
-    packages=find_packages(where="src"),
-    python_requires=">=3.10",
+    packages=find_packages(),
+    include_package_data=True,
+    package_data={
+        "pentesthub": [
+            "templates/*.html",
+            "static/css/*.css",
+            "static/js/*.js",
+        ],
+    },
     install_requires=[
-        "fastapi>=0.104.0",
-        "uvicorn[standard]>=0.24.0",
-        "sqlalchemy>=2.0.0",
-        "aiosqlite>=0.19.0",
-        "pydantic-settings>=2.0.0",
-        "pyyaml>=6.0.0",
-        "aiofiles>=23.0.0",
-        "aiohttp>=3.9.0",
-        "python-multipart>=0.0.6",
+        "flask>=3.0.0",
+        "flask-socketio>=5.3.0",
+        "gevent>=24.0",
+        "gevent-websocket>=0.10.1",
         "jinja2>=3.1.0",
+        "weasyprint>=60.0",
+        "markdown>=3.5",
+        "python-dotenv>=1.0.0",
     ],
     entry_points={
         "console_scripts": [
-            "socbox-server=socbox.main:run",
+            "pentesthub=pentesthub.app:main",
         ],
     },
+    python_requires=">=3.10",
     classifiers=[
         "Development Status :: 4 - Beta",
-        "Environment :: Web Environment",
-        "Intended Audience :: System Administrators",
+        "Intended Audience :: Information Technology",
         "License :: OSI Approved :: MIT License",
-        "Operating System :: POSIX :: Linux",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3",
         "Topic :: Security",
-        "Topic :: System :: Monitoring",
-        "Topic :: System :: Logging",
     ],
-    package_data={
-        "socbox": ["*.py", "api/*.py", "parsers/*.py", "integrations/*.py"],
-    },
 )
